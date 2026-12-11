@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b3a8c">
+<title>VoiceKeeper — เก็บเสียงของคุณไว้ ใช้ในวันที่พูดไม่ได้</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f1ea; --card:#fffdf9; --ink:#1f2340; --muted:#6c6f86; --line:#e6ded2;
+  --blue:#2b3a8c; --blue2:#4657c4; --blueSoft:#e7eafa; --coral:#ee6a55; --coralSoft:#fde6e1;
+  --green:#1f8a5b; --amber:#c97a12; --red:#d4342a; --r:20px;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Thai",system-ui,-apple-system,sans-serif;font-size:17px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1,h2,h3{margin:0;line-height:1.25}
+h3{font-size:1.05rem;font-weight:600}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 18px calc(110px + env(safe-area-inset-bottom))}
+
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(140deg,var(--blue),var(--blue2));display:grid;place-items:center;box-shadow:0 8px 20px -10px rgba(43,58,140,.8)}
+.brand h1{font-size:1.6rem;font-weight:700}
+.brand p{margin:0;color:var(--muted);font-size:.9rem}
+.tabs{display:flex;gap:4px;background:#ebe4d8;padding:5px;border-radius:999px}
+.tab{padding:9px 18px;border-radius:999px;font-weight:500;color:var(--muted);min-height:44px}
+.tab.active{background:var(--card);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.panel{display:none}.panel.active{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.muted{color:var(--muted)} .mini{font-size:.84rem;color:var(--muted)}
+.btn{padding:11px 20px;border-radius:14px;background:var(--blue);color:#fff;font-weight:600;min-height:48px;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.coral{background:var(--coral)}
+.btn.red{background:var(--red)}
+.btn.green{background:var(--green)}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* ---------- speak ---------- */
+.compose{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.strip{flex:1;min-height:58px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:16px;background:#fff;border:1.5px dashed #cfc6b6}
+.strip .ph{color:#a9a294;font-size:.92rem}
+.strip .piece{background:var(--blueSoft);color:var(--blue);padding:6px 10px;border-radius:10px;font-weight:500;font-size:.95rem}
+.switch{display:flex;align-items:center;gap:10px;font-weight:500;font-size:.92rem;white-space:nowrap}
+.toggle{width:54px;height:32px;border-radius:999px;background:#d8d0c2;position:relative;flex:none;transition:.2s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:.2s}
+.toggle.on{background:var(--blue)}.toggle.on::after{transform:translateX(22px)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 15px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:500;min-height:44px;white-space:nowrap}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.tile{position:relative;min-height:150px;border-radius:22px;padding:16px 14px 34px;text-align:left;display:flex;flex-direction:column;gap:6px;border:2px solid transparent;transition:transform .12s, box-shadow .2s}
+.tile:active{transform:scale(.97)}
+.tile .em{font-size:2.3rem;line-height:1}
+.tile .tx{font-size:1.25rem;font-weight:600;line-height:1.3}
+.tile .badge{position:absolute;left:14px;bottom:10px;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px}
+.badge.real{background:rgba(31,138,91,.14);color:var(--green)}
+.badge.tts{background:rgba(0,0,0,.06);color:#7c7a72}
+.tile.playing{border-color:var(--blue);box-shadow:0 0 0 6px rgba(70,87,196,.18)}
+.tile.playing .em{animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-4px) scale(1.06)}}
+.c-greet{background:#eaf1ff}.c-answer{background:#e9f6ee}.c-need{background:#fff3df}.c-body{background:#fdeaea}
+.c-love{background:#fdebf3}.c-people{background:#efeafc}.c-me{background:#e8f6f7}.c-sos{background:#ffe1dc}
+.freebar{display:flex;gap:10px;margin-top:16px}
+.freebar input{flex:1;min-height:52px;padding:0 16px;border-radius:16px;border:1.5px solid var(--line);background:#fff;font-size:1.05rem}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+.sos-btn{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:86px;height:86px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:1rem;box-shadow:0 12px 26px -10px rgba(212,52,42,.9);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.sos-btn span{font-size:1.7rem}
+.sos-btn.on{animation:sos .6s infinite alternate}
+@keyframes sos{to{transform:scale(1.08);box-shadow:0 0 0 14px rgba(212,52,42,.25)}}
+.flash{position:fixed;inset:0;background:rgba(212,52,42,.0);pointer-events:none;z-index:15;transition:background .25s}
+body.alarm .flash{animation:flash .6s infinite alternate}
+@keyframes flash{from{background:rgba(212,52,42,.05)}to{background:rgba(212,52,42,.28)}}
+
+/* ---------- bank ---------- */
+.bank-top{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;margin-bottom:14px}
+@media (max-width:760px){.bank-top{grid-template-columns:auto 1fr}.bank-top .actions-col{grid-column:1/-1}}
+.ring{width:118px;height:118px;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .lbl b{font-size:1.6rem;line-height:1}
+.ring .lbl small{font-size:.75rem;color:var(--muted)}
+.seg{display:inline-flex;background:#eee7db;border-radius:12px;padding:3px;margin-top:6px}
+.seg button{padding:6px 14px;border-radius:10px;font-weight:500;font-size:.92rem;min-height:38px}
+.seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.actions-col{display:flex;flex-direction:column;gap:8px}
+.group{margin-bottom:14px}
+.group h3{display:flex;align-items:center;gap:8px;margin:0 0 8px 4px}
+.group h3 small{font-weight:400;color:var(--muted);font-size:.85rem}
+.rows{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .em{font-size:1.6rem;width:36px;text-align:center;flex:none}
+.row .rt{flex:1;min-width:0}
+.row .rt b{display:block;font-weight:600;font-size:1.02rem}
+.row .rt small{font-size:.8rem;color:var(--muted)}
+.row .rt small.good{color:var(--green)} .row .rt small.warn{color:var(--amber)}
+.ibtn{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#f3eee5;font-size:1.05rem;flex:none}
+.ibtn.rec{background:var(--coral);color:#fff;width:auto;padding:0 14px;font-weight:600;font-size:.92rem;gap:6px;display:flex}
+.ibtn.rec.redo{background:#fff;color:var(--coral);border:1.5px solid #f3b9ae}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.dot.ok{background:var(--green)} .dot.no{background:#d6cfc2}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(22,26,52,.5);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal.show{display:flex}
+.sheet{background:var(--card);border-radius:26px;padding:24px;max-width:580px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 30px 60px -20px rgba(0,0,0,.45)}
+.sheet h2{font-size:1.35rem;margin-bottom:6px}
+.rec-say{color:var(--muted);font-size:.9rem;margin-top:8px}
+.rec-text{font-size:2.1rem;font-weight:700;line-height:1.25;margin:2px 0 8px}
+.tip{background:var(--blueSoft);color:#323d78;border-radius:14px;padding:10px 14px;font-size:.88rem;margin:8px 0 14px}
+#recCanvas{width:100%;height:130px;display:block;background:#f7f3ec;border-radius:14px}
+.rec-state{display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px;font-size:.92rem;min-height:28px}
+.rec-time{font-variant-numeric:tabular-nums;font-weight:600}
+.live{display:inline-flex;align-items:center;gap:6px;color:var(--red);font-weight:600}
+.live::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.qbox{border-radius:14px;padding:10px 14px;font-size:.9rem;margin:8px 0}
+.qbox.good{background:#e4f4ec;color:#17603f}.qbox.warn{background:#fdf0dc;color:#7a4a08}.qbox.bad{background:#fde3e1;color:#8c2019}
+.qbox ul{margin:4px 0 0;padding-left:1.2em}
+.rec-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:14px}
+.big-rec{width:84px;height:84px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;box-shadow:0 10px 22px -10px rgba(238,106,85,.9);margin:6px auto 0}
+.big-rec.on{background:var(--red)}
+.big-rec .sq{width:26px;height:26px;border-radius:6px;background:#fff}
+.big-rec .ci{width:30px;height:30px;border-radius:50%;background:#fff}
+.form label{display:block;font-weight:500;margin:12px 0 4px}
+.form input,.form select{width:100%;min-height:50px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:1.02rem}
+.emojis{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.emojis button{width:44px;height:44px;border-radius:12px;background:#f3eee5;font-size:1.35rem}
+.emojis button.on{background:var(--blueSoft);outline:2px solid var(--blue2)}
+.end-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 6px}
+.end-pick button{padding:14px 6px;border-radius:16px;border:2px solid var(--line);background:#fff;font-weight:600;font-size:1.1rem}
+.end-pick button small{display:block;font-weight:400;font-size:.78rem;color:var(--muted)}
+.end-pick button.on{border-color:var(--blue);background:var(--blueSoft)}
+
+/* ---------- backup / about ---------- */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.two .wide{grid-column:1/-1}
+.card p,.card li{color:#3c4060;font-size:.95rem}
+.card ol,.card ul{padding-left:1.2em;margin:8px 0}
+.pipeline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.pipeline span{background:var(--blueSoft);color:var(--blue);padding:6px 11px;border-radius:10px;font-size:.84rem;font-weight:500}
+.pipeline i{color:#aaa;font-style:normal}
+.stat{font-size:1.8rem;font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:.92rem;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="flash"></div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 25s-9-5.2-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.8-9 12-9 12z" fill="rgba(255,255,255,.15)"/>
+          <path d="M10.5 14h1.5M13.5 11.5v5M16.5 10v8M19.5 12.5v3"/>
+        </svg>
+      </div>
+      <div>
+        <h1>VoiceKeeper</h1>
+        <p>เก็บเสียงของคุณไว้ ใช้ในวันที่พูดไม่ได้</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="speak">🗣 พูด</button>
+      <button class="tab" data-tab="bank">🎙 เก็บเสียง</button>
+      <button class="tab" data-tab="backup">💾 สำรอง</button>
+      <button class="tab" data-tab="about">หลักการ</button>
+    </nav>
+  </header>
+
+  <!-- ===== SPEAK ===== -->
+  <section class="panel active" id="tab-speak">
+    <div class="compose">
+      <div class="switch"><button class="toggle" id="composeToggle" aria-label="โหมดต่อประโยค"></button>ต่อประโยค</div>
+      <div class="strip" id="strip"><span class="ph">แตะปุ่มเพื่อพูดทันที หรือเปิด “ต่อประโยค” เพื่อเรียงหลายคำแล้วพูดรวดเดียว</span></div>
+      <button class="btn" id="stripPlay" hidden>▶ พูด</button>
+      <button class="btn ghost" id="stripClear" hidden>ล้าง</button>
+    </div>
+    <div class="chips" id="catChips"></div>
+    <div class="grid" id="grid"></div>
+    <div class="freebar">
+      <input id="freeText" placeholder="พิมพ์สิ่งที่อยากพูด (ถ้าตรงกับประโยคที่อัดไว้จะใช้เสียงจริง)" enterkeyhint="go">
+      <button class="btn" id="freeBtn">พูด</button>
+    </div>
+  </section>
+
+  <!-- ===== BANK ===== -->
+  <section class="panel" id="tab-bank">
+    <div class="card bank-top">
+      <div class="ring">
+        <svg width="118" height="118" viewBox="0 0 118 118"><circle cx="59" cy="59" r="50" stroke="#eee6d9" stroke-width="12" fill="none"/><circle id="ringArc" cx="59" cy="59" r="50" stroke="var(--green)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition:stroke-dashoffset .5s"/></svg>
+        <div class="lbl"><b id="ringNum">0/0</b><small>ประโยค</small></div>
+      </div>
+      <div>
+        <h3>คลังเสียงของคุณ</h3>
+        <div class="muted" style="font-size:.92rem">เสียงที่เก็บไว้แล้ว <b id="bankSec">0</b> วินาที · อัดตอนที่ยังพูดได้ชัด แล้วคนที่คุณรักจะยังได้ยินเสียงของคุณ</div>
+        <div class="seg" id="endSeg">
+          <button data-e="m">ครับ</button><button data-e="f">ค่ะ</button><button data-e="n">ไม่ใส่</button>
+        </div>
+        <span class="mini" style="margin-left:6px">คำลงท้าย</span>
+      </div>
+      <div class="actions-col">
+        <button class="btn coral" id="nextBtn">🎙 อัดประโยคถัดไป</button>
+        <button class="btn ghost" id="addBtn">＋ เพิ่มประโยคเอง</button>
+      </div>
+    </div>
+    <div id="bankList"></div>
+  </section>
+
+  <!-- ===== BACKUP ===== -->
+  <section class="panel" id="tab-backup">
+    <div class="two">
+      <div class="card">
+        <h3>สำรองคลังเสียง</h3>
+        <p>เสียงทั้งหมดเก็บไว้ในเครื่องนี้เท่านั้น ไม่มีการอัปโหลดขึ้นที่ไหน ควรสำรองไว้เป็นไฟล์ เผื่อเปลี่ยนเครื่องหรือเผลอล้างข้อมูลเบราว์เซอร์</p>
+        <button class="btn" id="exportBtn">⬇︎ ดาวน์โหลดไฟล์สำรอง</button>
+      </div>
+      <div class="card">
+        <h3>กู้คืนจากไฟล์</h3>
+        <p>เลือกไฟล์ <code>.json</code> ที่สำรองไว้ ระบบจะรวมเข้ากับคลังเสียงที่มีอยู่ ถ้าเป็นประโยคเดียวกันจะเขียนทับ</p>
+        <label class="btn ghost" style="cursor:pointer">⬆︎ เลือกไฟล์สำรอง<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+      </div>
+      <div class="card">
+        <h3>พื้นที่ที่ใช้</h3>
+        <div class="stat" id="storeUse">–</div>
+        <p class="mini" id="persistInfo"></p>
+      </div>
+      <div class="card">
+        <h3>รีเซ็ต</h3>
+        <p>ลบเสียงและประโยคทั้งหมด แล้วกลับไปใช้รายการประโยคเริ่มต้น</p>
+        <button class="btn red" id="resetBtn">ลบทั้งหมด</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ABOUT ===== -->
+  <section class="panel" id="tab-about">
+    <div class="two">
+      <div class="card wide">
+        <h3>ทำไมต้อง VoiceKeeper</h3>
+        <p>ผู้ป่วยโรคกล้ามเนื้ออ่อนแรง (ALS) ผู้ที่ต้องผ่าตัดกล่องเสียงจากมะเร็ง และผู้ป่วยหลอดเลือดสมองบางราย จะค่อยๆ สูญเสียความสามารถในการพูด หลายคนต้องหันไปใช้เสียงสังเคราะห์ที่ฟังเหมือนหุ่นยนต์ ซึ่งไม่ใช่ "เสียงของเขา" อีกต่อไป</p>
+        <p><b>VoiceKeeper</b> ใช้เทคนิค <b>Message Banking</b> ที่นักแก้ไขการพูดแนะนำกันจริง ให้ผู้ใช้อัดประโยคที่ใช้บ่อยด้วยเสียงตัวเองเก็บไว้ตั้งแต่ตอนที่ยังพูดได้ ทั้งน้ำเสียง อารมณ์ และเสียงหัวเราะ เมื่อพูดไม่ได้แล้ว ก็แตะปุ่มเพื่อให้แอปพูดแทนด้วยเสียงของตัวเอง</p>
+      </div>
+      <div class="card">
+        <h3>วิธีใช้</h3>
+        <ol>
+          <li>ไปที่แท็บ “เก็บเสียง” แล้วกดอัดทีละประโยค หรือเพิ่มประโยคของตัวเอง</li>
+          <li>ระบบจะตัดความเงียบ ปรับความดัง และตรวจคุณภาพเสียงให้อัตโนมัติ</li>
+          <li>ในแท็บ “พูด” แตะปุ่มเพื่อพูด หรือเปิด “ต่อประโยค” เพื่อเรียงหลายคำ</li>
+          <li>ปุ่ม SOS สีแดงจะพูดขอความช่วยเหลือซ้ำ และกระพริบหน้าจอ</li>
+          <li>สำรองไฟล์ไว้เสมอ</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Message Banking กับ Voice Banking</h3>
+        <p><b>Message banking</b> คือการอัดทั้งประโยคไว้ ได้น้ำเสียงและอารมณ์ที่เป็นธรรมชาติ 100% ซึ่งเป็นสิ่งที่แอปนี้ทำ</p>
+        <p><b>Voice banking</b> คือการเอาเสียงที่อัดไว้ไปฝึก AI ให้สังเคราะห์เสียงของเราพูดประโยคอะไรก็ได้ เป็นแผนต่อยอดของโปรเจกต์นี้ โดยใช้คลังเสียงที่เก็บไว้เป็นข้อมูลฝึก</p>
+      </div>
+      <div class="card wide">
+        <h3>การประมวลผลเสียง (Signal Processing)</h3>
+        <div class="pipeline">
+          <span>🎙 MediaRecorder</span><i>→</i><span>decodeAudioData</span><i>→</i><span>Mono + Resample 24 kHz</span><i>→</i>
+          <span>ตัดความเงียบ (RMS 10 ms)</span><i>→</i><span>Peak Normalize −1 dBFS</span><i>→</i><span>Fade 10 ms</span><i>→</i><span>WAV 16-bit</span><i>→</i><span>IndexedDB</span>
+        </div>
+        <ul>
+          <li><b>ตัดความเงียบ:</b> แบ่งเสียงเป็นเฟรมละ 10 ms คำนวณ RMS เป็น dB แล้วหา noise floor จากเปอร์เซ็นไทล์ที่ 10 เฟรมที่ดังกว่า floor + 10 dB นับเป็นเสียงพูด ส่วนที่เหลือตัดทิ้ง เผื่อขอบไว้เล็กน้อย</li>
+          <li><b>ปรับความดัง:</b> ขยายเสียงให้จุดที่ดังที่สุด (peak) อยู่ที่ −1 dBFS ขยายได้ไม่เกิน +20 dB ทุกประโยคจึงดังพอๆ กัน</li>
+          <li><b>ตรวจคุณภาพ:</b> เช็กว่าเสียงแตก (clipping) หรือไม่ เสียงพูดเบาเกินไปหรือไม่ และวัดอัตราส่วนเสียงพูดต่อเสียงรบกวน (SNR)</li>
+          <li><b>เล่นเสียง:</b> ใช้ Web Audio API ให้เสียงออกทันทีเมื่อแตะ ประโยคที่ยังไม่ได้อัดจะใช้ Web Speech API (เสียงสังเคราะห์) แทน</li>
+        </ul>
+      </div>
+      <div class="card wide">
+        <h3>ความเป็นส่วนตัว</h3>
+        <p>เสียงทั้งหมดอยู่ในเครื่องของผู้ใช้เท่านั้น (IndexedDB) แอปไม่มีเซิร์ฟเวอร์และไม่ส่งข้อมูลออกไปไหน ไฟล์สำรองเป็นของผู้ใช้เอง</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<button class="sos-btn" id="sosBtn" aria-label="ขอความช่วยเหลือ"><span>🆘</span>SOS</button>
+
+<!-- welcome -->
+<div class="modal" id="welcome">
+  <div class="sheet">
+    <h2>ยินดีต้อนรับสู่ VoiceKeeper 💙</h2>
+    <p>แอปนี้ช่วยเก็บเสียงพูดของคุณไว้ เพื่อให้ยังใช้ <b>เสียงของตัวเอง</b> สื่อสารกับคนที่รักได้ แม้ในวันที่พูดไม่ได้แล้ว</p>
+    <p style="margin-bottom:0">เลือกคำลงท้ายที่คุณใช้</p>
+    <div class="end-pick" id="endPick">
+      <button data-e="m">ครับ<small>สวัสดีครับ</small></button>
+      <button data-e="f">ค่ะ<small>สวัสดีค่ะ</small></button>
+      <button data-e="n">ไม่ใส่<small>สวัสดี</small></button>
+    </div>
+    <div class="rec-actions"><button class="btn" id="welcomeOk" disabled>เริ่มใช้งาน</button></div>
+  </div>
+</div>
+
+<!-- record -->
+<div class="modal" id="recModal">
+  <div class="sheet">
+    <div class="mini" id="recCat"></div>
+    <div class="rec-say">พูดว่า</div>
+    <div class="rec-text" id="recText"></div>
+    <div class="tip">พูดด้วยน้ำเสียงปกติของคุณ ใส่อารมณ์ได้เต็มที่ เพราะนี่คือเสียงที่คนรักจะได้ยิน · ถือ iPad ห่างจากปากราว 20–30 ซม.</div>
+    <canvas id="recCanvas"></canvas>
+    <div class="rec-state"><span id="recStatus" class="muted">กดปุ่มสีส้มเพื่อเริ่มอัด</span><span class="rec-time" id="recTime"></span></div>
+    <div id="recQuality"></div>
+    <button class="big-rec" id="recBtn" aria-label="อัด/หยุด"><div class="ci"></div></button>
+    <div class="rec-actions">
+      <button class="btn ghost" id="recCancel">ปิด</button>
+      <button class="btn ghost" id="recPlay" hidden>▶ ฟัง</button>
+      <button class="btn green" id="recSave" hidden>✓ บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- add phrase -->
+<div class="modal" id="addModal">
+  <div class="sheet form">
+    <h2>เพิ่มประโยคของคุณ</h2>
+    <p class="mini" style="margin:0">เช่น ชื่อคนในครอบครัว ชื่อสัตว์เลี้ยง คำพูดติดปาก หรือมุกที่ชอบเล่น</p>
+    <label for="addText">ข้อความ</label>
+    <input id="addText" placeholder="เช่น หลานรัก มากินข้าวกัน">
+    <label for="addCat">หมวด</label>
+    <select id="addCat"></select>
+    <label>ไอคอน</label>
+    <div class="emojis" id="addEmojis"></div>
+    <div class="rec-actions">
+      <button class="btn ghost" id="addCancel">ยกเลิก</button>
+      <button class="btn" id="addSave">เพิ่ม แล้วอัดเสียงเลย</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function loadJSON(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function saveJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+let toastT = 0;
+function toast(m, ms = 2600){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+/* ---------------- data ---------------- */
+const ENDINGS = {m:'ครับ', f:'ค่ะ', n:''};
+const settings = Object.assign({ending:null}, loadJSON('vk_settings', {}));
+const P = t => t.replace(/\{p\}/g, ENDINGS[settings.ending || 'n']);
+const CATS = [
+  {id:'greet', name:'ทักทาย', emoji:'👋'}, {id:'answer', name:'ตอบสั้นๆ', emoji:'✅'},
+  {id:'need', name:'ความต้องการ', emoji:'🙋'}, {id:'body', name:'ร่างกาย', emoji:'🩺'},
+  {id:'love', name:'ความรู้สึก', emoji:'💛'}, {id:'people', name:'คนสำคัญ', emoji:'👨‍👩‍👧'},
+  {id:'me', name:'เสียงเฉพาะตัว', emoji:'😄'}, {id:'sos', name:'ฉุกเฉิน', emoji:'🚨'}
+];
+const catName = id => (CATS.find(c => c.id === id) || {}).name || '';
+const DEFAULTS = [
+  ['greet','👋','สวัสดี{p}'],['greet','🙏','ขอบคุณ{p}'],['greet','🙇','ขอโทษ{p}'],['greet','😊','ไม่เป็นไร{p}'],['greet','🌙','ฝันดีนะ'],
+  ['answer','👍','ใช่'],['answer','👎','ไม่ใช่'],['answer','🤔','ไม่แน่ใจ'],['answer','✋','รอแป๊บนึงนะ'],['answer','💡','เข้าใจแล้ว'],
+  ['need','🍚','หิวข้าว'],['need','💧','อยากดื่มน้ำ'],['need','🚻','อยากเข้าห้องน้ำ'],['need','😴','อยากนอนพัก'],['need','🌀','ช่วยเปิดพัดลมหน่อย'],['need','📱','ช่วยหยิบโทรศัพท์ให้หน่อย'],
+  ['body','📍','เจ็บตรงนี้'],['body','🥶','หนาว'],['body','🥵','ร้อน'],['body','😮‍💨','เหนื่อย'],['body','🤕','ปวดหัว'],['body','🤒','รู้สึกไม่สบาย'],
+  ['love','❤️','รักนะ'],['love','🤗','คิดถึงนะ'],['love','🥰','ดีใจมากเลย'],['love','😌','ไม่ต้องห่วงนะ'],['love','🌟','ภูมิใจในตัวเธอนะ'],
+  ['people','👩','แม่'],['people','👨','พ่อ'],['people','🧑‍⚕️','คุณหมอ'],
+  ['me','😂','(เสียงหัวเราะ)'],['me','🤭','อืม…'],['me','🎉','เยี่ยมไปเลย!'],
+  ['sos','🆘','ช่วยด้วย!'],['sos','🏥','เรียกหมอให้หน่อย'],['sos','🫁','หายใจไม่ค่อยออก'],['sos','☎️','โทรหาครอบครัวให้หน่อย']
+];
+const EMOJI_PICK = ['💬','❤️','😊','😂','🙏','👍','🍜','☕','🐶','🐱','🏠','🚗','📺','🎵','👶','👵','👴','🧑','💊','🛏️','🌧️','⚽','📖','🎂'];
+
+/* ---------------- IndexedDB ---------------- */
+let db = null;
+function openDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('voicekeeper', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('phrases', {keyPath:'id'}); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+function tx(mode, fn){
+  return new Promise((res, rej) => {
+    const t = db.transaction('phrases', mode), s = t.objectStore('phrases'); let out;
+    const r = fn(s); if (r) r.onsuccess = () => { out = r.result; };
+    t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
+}
+const dbAll = () => tx('readonly', s => s.getAll());
+const dbPut = p => tx('readwrite', s => s.put(p));
+const dbDel = id => tx('readwrite', s => s.delete(id));
+const dbClear = () => tx('readwrite', s => s.clear());
+async function seedDefaults(){
+  const now = Date.now();
+  for (let i = 0; i < DEFAULTS.length; i++){
+    const [cat, emoji, text] = DEFAULTS[i];
+    await dbPut({id:'d' + i, cat, emoji, text, order:i, audio:null, dur:0, quality:null, updated:now});
+  }
+}
+let phrases = [];
+const catIndex = id => CATS.findIndex(c => c.id === id);
+async function reload(){
+  phrases = (await dbAll()).sort((a, b) => catIndex(a.cat) - catIndex(b.cat) || a.order - b.order);
+  renderAll();
+}
+
+/* ---------------- audio playback ---------------- */
+let ctx = null;
+function ac(){
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state !== 'running') ctx.resume();
+  return ctx;
+}
+function decode(ab){ return new Promise((res, rej) => ac().decodeAudioData(ab, res, rej)); }
+const bufCache = new Map();
+async function getBuffer(p){
+  const key = p.id + ':' + p.updated;
+  if (!bufCache.has(key)) bufCache.set(key, await decode(p.audio.slice(0)));
+  return bufCache.get(key);
+}
+let current = null, playToken = 0;
+function playBuffer(buf){
+  return new Promise(res => {
+    const s = ac().createBufferSource(); s.buffer = buf; s.connect(ctx.destination);
+    let done = false; const fin = () => { if (!done){ done = true; res(); } };
+    s.onended = fin; s.start();
+    current = {stop(){ try{ s.onended = null; s.stop(); }catch(e){} fin(); }};
+  });
+}
+let thVoice = null;
+function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); thVoice = vs.find(v => /^th/i.test(v.lang)) || null; }catch(e){} }
+if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speakTTS(text){
+  return new Promise(res => {
+    if (!('speechSynthesis' in window)){ res(); return; }
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'th-TH'; if (thVoice) u.voice = thVoice; u.rate = 0.95;
+    let done = false; const fin = () => { if (!done){ done = true; res(); } };
+    u.onend = fin; u.onerror = fin;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    current = {stop(){ speechSynthesis.cancel(); fin(); }};
+    setTimeout(fin, 9000);
+  });
+}
+const spokenText = p => P(p.text).replace(/\(.*?\)/g, '').replace(/…/g, '').trim() || P(p.text);
+async function playPhrase(p){
+  if (p.audio) await playBuffer(await getBuffer(p));
+  else await speakTTS(spokenText(p));
+}
+function markPlaying(id, on){ $$(`.tile[data-id="${id}"]`).forEach(t => t.classList.toggle('playing', on)); }
+function stopAll(){
+  playToken++;
+  if (current){ current.stop(); current = null; }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  $$('.tile.playing').forEach(t => t.classList.remove('playing'));
+}
+async function playSeq(list, gap = 140){
+  stopAll(); ac(); const my = playToken;
+  for (const p of list){
+    if (my !== playToken) return;
+    markPlaying(p.id, true);
+    try{ await playPhrase(p); }catch(e){ console.warn(e); }
+    markPlaying(p.id, false);
+    if (my !== playToken) return;
+    await sleep(gap);
+  }
+}
+
+/* ---------------- speak tab ---------------- */
+let filterCat = 'all', composeOn = false, composeList = [], realOnly = false;
+function renderChips(){
+  const chips = [{id:'all', name:'ทั้งหมด', emoji:'⭐'}, ...CATS];
+  $('#catChips').innerHTML = chips.map(c => `<button class="chip ${filterCat === c.id ? 'active' : ''}" data-c="${c.id}">${c.emoji} ${c.name}</button>`).join('') +
+    `<button class="chip ${realOnly ? 'active' : ''}" id="realChip">🎙 เฉพาะเสียงจริง</button>`;
+  $$('#catChips .chip[data-c]').forEach(b => b.onclick = () => { filterCat = b.dataset.c; renderChips(); renderGrid(); });
+  $('#realChip').onclick = () => { realOnly = !realOnly; renderChips(); renderGrid(); };
+}
+function renderGrid(){
+  const list = phrases.filter(p => (filterCat === 'all' || p.cat === filterCat) && (!realOnly || p.audio));
+  $('#grid').innerHTML = list.length ? list.map(p =>
+    `<button class="tile c-${p.cat}" data-id="${p.id}"><span class="em">${p.emoji}</span><span class="tx">${esc(P(p.text))}</span><span class="badge ${p.audio ? 'real' : 'tts'}">${p.audio ? '● เสียงจริง' : 'เสียงสังเคราะห์'}</span></button>`).join('')
+    : `<div class="empty" style="grid-column:1/-1">ยังไม่มีประโยคที่อัดเสียงไว้ในหมวดนี้<br>ไปที่แท็บ “เก็บเสียง” เพื่อเริ่มอัด</div>`;
+}
+$('#grid').addEventListener('click', e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  ac();
+  const p = phrases.find(x => x.id === t.dataset.id); if (!p) return;
+  if (composeOn){ composeList.push(p); renderStrip(); return; }
+  if (t.classList.contains('playing')){ stopAll(); return; }
+  playSeq([p]);
+});
+function renderStrip(){
+  const s = $('#strip');
+  s.innerHTML = composeList.length ? composeList.map((p, i) => `<span class="piece" data-i="${i}">${p.emoji} ${esc(P(p.text))}</span>`).join('')
+    : `<span class="ph">${composeOn ? 'แตะปุ่มด้านล่างเพื่อเรียงคำ แล้วกด ▶ พูด' : 'แตะปุ่มเพื่อพูดทันที หรือเปิด “ต่อประโยค” เพื่อเรียงหลายคำแล้วพูดรวดเดียว'}</span>`;
+  $('#stripPlay').hidden = !composeOn; $('#stripClear').hidden = !composeOn;
+  $('#stripPlay').disabled = !composeList.length;
+}
+$('#strip').addEventListener('click', e => { const pc = e.target.closest('.piece'); if (pc){ composeList.splice(+pc.dataset.i, 1); renderStrip(); } });
+$('#composeToggle').onclick = () => { composeOn = !composeOn; $('#composeToggle').classList.toggle('on', composeOn); if (!composeOn) composeList = []; renderStrip(); };
+$('#stripPlay').onclick = () => { ac(); playSeq(composeList, 90); };
+$('#stripClear').onclick = () => { composeList = []; renderStrip(); };
+const norm = s => s.replace(/\s+/g, '').replace(/[!?.…]/g, '');
+function freeSpeak(){
+  const v = $('#freeText').value.trim(); if (!v) return;
+  ac();
+  const match = phrases.find(p => p.audio && norm(P(p.text)) === norm(v));
+  if (match) playSeq([match]);
+  else { stopAll(); speakTTS(v); }
+}
+$('#freeBtn').onclick = freeSpeak;
+$('#freeText').addEventListener('keydown', e => { if (e.key === 'Enter') freeSpeak(); });
+
+/* SOS */
+let sosOn = false;
+$('#sosBtn').onclick = async () => {
+  ac();
+  if (sosOn){ sosOn = false; stopAll(); document.body.classList.remove('alarm'); $('#sosBtn').classList.remove('on'); return; }
+  sosOn = true; document.body.classList.add('alarm'); $('#sosBtn').classList.add('on');
+  const help = phrases.find(p => p.id === 'd33') || phrases.find(p => p.cat === 'sos') || {id:'x', text:'ช่วยด้วย', audio:null};
+  const call = phrases.find(p => p.id === 'd34');
+  const seq = [help, help, ...(call ? [call] : [])];
+  for (let r = 0; r < 3 && sosOn; r++){ await playSeq(seq, 350); await sleep(600); }
+  sosOn = false; document.body.classList.remove('alarm'); $('#sosBtn').classList.remove('on');
+};
+
+/* ---------------- bank tab ---------------- */
+function renderBank(){
+  const done = phrases.filter(p => p.audio).length, total = phrases.length;
+  const secs = phrases.reduce((a, p) => a + (p.dur || 0), 0);
+  $('#ringNum').textContent = done + '/' + total;
+  $('#ringArc').setAttribute('stroke-dashoffset', 314.16 * (1 - (total ? done / total : 0)));
+  $('#bankSec').textContent = secs.toFixed(1);
+  $$('#endSeg button').forEach(b => b.classList.toggle('on', b.dataset.e === (settings.ending || 'n')));
+  $('#bankList').innerHTML = CATS.map(c => {
+    const list = phrases.filter(p => p.cat === c.id); if (!list.length) return '';
+    const d = list.filter(p => p.audio).length;
+    return `<div class="group"><h3>${c.emoji} ${c.name} <small>${d}/${list.length}</small></h3><div class="rows">` + list.map(p => {
+      const info = p.audio ? `<small class="${p.quality === 'good' ? 'good' : 'warn'}">${p.dur.toFixed(1)} วิ · ${p.quality === 'good' ? 'คุณภาพดี' : 'ใช้ได้ (มีคำแนะนำ)'}</small>` : `<small>ยังไม่ได้อัด</small>`;
+      return `<div class="row"><span class="dot ${p.audio ? 'ok' : 'no'}"></span><span class="em">${p.emoji}</span>
+        <div class="rt"><b>${esc(P(p.text))}</b>${info}</div>
+        ${p.audio ? `<button class="ibtn" data-play="${p.id}" aria-label="ฟัง">▶</button>` : ''}
+        <button class="ibtn rec ${p.audio ? 'redo' : ''}" data-rec="${p.id}">${p.audio ? 'อัดใหม่' : '🎙 อัด'}</button>
+        <button class="ibtn" data-del="${p.id}" aria-label="ลบ">✕</button></div>`;
+    }).join('') + '</div></div>';
+  }).join('');
+}
+$('#bankList').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.play){ ac(); playSeq([phrases.find(p => p.id === b.dataset.play)]); }
+  if (b.dataset.rec) openRecorder(b.dataset.rec);
+  if (b.dataset.del){
+    const p = phrases.find(x => x.id === b.dataset.del);
+    if (confirm(`ลบประโยค “${P(p.text)}” ${p.audio ? 'และเสียงที่อัดไว้' : ''}?`)){ await dbDel(p.id); await reload(); toast('ลบแล้ว'); }
+  }
+});
+$$('#endSeg button').forEach(b => b.onclick = () => { settings.ending = b.dataset.e; saveJSON('vk_settings', settings); renderAll(); });
+$('#nextBtn').onclick = () => {
+  const p = phrases.find(x => !x.audio);
+  if (p) openRecorder(p.id); else toast('อัดครบทุกประโยคแล้ว 🎉 เพิ่มประโยคของคุณเองได้เลย');
+};
+
+/* add phrase */
+let addEmoji = EMOJI_PICK[0];
+$('#addCat').innerHTML = CATS.map(c => `<option value="${c.id}">${c.emoji} ${c.name}</option>`).join('');
+function renderEmojis(){ $('#addEmojis').innerHTML = EMOJI_PICK.map(e => `<button class="${e === addEmoji ? 'on' : ''}" data-e="${e}">${e}</button>`).join(''); }
+$('#addEmojis').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ addEmoji = b.dataset.e; renderEmojis(); } });
+$('#addBtn').onclick = () => { $('#addText').value = ''; $('#addCat').value = 'people'; addEmoji = EMOJI_PICK[0]; renderEmojis(); $('#addModal').classList.add('show'); setTimeout(() => $('#addText').focus(), 50); };
+$('#addCancel').onclick = () => $('#addModal').classList.remove('show');
+$('#addSave').onclick = async () => {
+  const text = $('#addText').value.trim(); if (!text){ $('#addText').focus(); return; }
+  const cat = $('#addCat').value;
+  const order = Math.max(0, ...phrases.filter(p => p.cat === cat).map(p => p.order)) + 1;
+  const p = {id:'u' + Date.now(), cat, emoji:addEmoji, text, order, audio:null, dur:0, quality:null, updated:Date.now()};
+  await dbPut(p); await reload();
+  $('#addModal').classList.remove('show');
+  openRecorder(p.id);
+};
+
+/* ---------------- recorder ---------------- */
+const R = {phrase:null, state:'idle', stream:null, src:null, an:null, mr:null, chunks:[], t0:0, result:null, levels:[], maxTimer:0};
+const rc = $('#recCanvas'), rg = rc.getContext('2d');
+function sizeRec(){ const r = rc.getBoundingClientRect(), d = window.devicePixelRatio || 1; rc.width = r.width * d; rc.height = r.height * d; rg.setTransform(d, 0, 0, d, 0, 0); }
+async function openRecorder(id){
+  stopAll();
+  R.phrase = phrases.find(p => p.id === id); if (!R.phrase) return;
+  R.result = null; R.levels = [];
+  $('#recCat').textContent = catName(R.phrase.cat) + (R.phrase.audio ? ' · มีเสียงเดิมอยู่แล้ว อัดใหม่จะเขียนทับ' : '');
+  $('#recText').textContent = P(R.phrase.text);
+  $('#recQuality').innerHTML = '';
+  setRecState('idle');
+  $('#recModal').classList.add('show'); sizeRec();
+  ac();
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ $('#recStatus').textContent = 'ใช้ไมค์ไม่ได้ ต้องเปิดผ่าน https (เช่น GitHub Pages)'; return; }
+  try{
+    if (!R.stream || !R.stream.active){
+      R.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    }
+    R.src = ctx.createMediaStreamSource(R.stream); R.an = ctx.createAnalyser(); R.an.fftSize = 1024; R.src.connect(R.an);
+  }catch(e){ $('#recStatus').textContent = 'ไม่ได้รับสิทธิ์ใช้ไมค์ ให้อนุญาตไมค์ในการตั้งค่าเบราว์เซอร์'; }
+  try{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+}
+function closeRecorder(){
+  if (R.state === 'recording'){ R.discard = true; try{ R.mr.stop(); }catch(e){} }
+  try{ R.src && R.src.disconnect(); }catch(e){}
+  if (R.stream){ R.stream.getTracks().forEach(t => t.stop()); R.stream = null; }
+  R.src = R.an = null; stopAll();
+  $('#recModal').classList.remove('show');
+}
+function setRecState(s){
+  R.state = s;
+  const btn = $('#recBtn');
+  btn.classList.toggle('on', s === 'recording');
+  btn.innerHTML = s === 'recording' ? '<div class="sq"></div>' : '<div class="ci"></div>';
+  btn.disabled = s === 'processing';
+  btn.style.opacity = s === 'processing' ? .4 : 1;
+  $('#recPlay').hidden = s !== 'review';
+  $('#recSave').hidden = !(s === 'review' && R.result && !R.result.error);
+  const st = $('#recStatus');
+  if (s === 'idle'){ st.className = 'muted'; st.textContent = 'กดปุ่มสีส้มเพื่อเริ่มอัด'; $('#recTime').textContent = ''; }
+  if (s === 'recording'){ st.className = 'live'; st.textContent = 'กำลังอัด… พูดได้เลย'; }
+  if (s === 'processing'){ st.className = 'muted'; st.textContent = 'กำลังประมวลผลเสียง…'; }
+  if (s === 'review'){ st.className = 'muted'; st.textContent = R.result && !R.result.error ? 'ลองฟังดู ถ้าพอใจกดบันทึก หรือกดปุ่มสีส้มเพื่ออัดใหม่' : 'กดปุ่มสีส้มเพื่ออัดใหม่'; }
+}
+const MIME = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
+$('#recBtn').onclick = () => {
+  ac(); stopAll();
+  if (R.state === 'recording'){ stopRec(); return; }
+  if (!R.stream){ toast('ยังเปิดไมค์ไม่ได้'); return; }
+  if (!window.MediaRecorder){ toast('เบราว์เซอร์นี้ไม่รองรับการอัดเสียง'); return; }
+  R.chunks = []; R.discard = false; R.levels = []; R.result = null; $('#recQuality').innerHTML = '';
+  R.mr = new MediaRecorder(R.stream, MIME ? {mimeType:MIME} : undefined);
+  R.mr.ondataavailable = e => { if (e.data && e.data.size) R.chunks.push(e.data); };
+  R.mr.onstop = onRecStop;
+  R.mr.start(); R.t0 = performance.now(); setRecState('recording');
+  clearTimeout(R.maxTimer); R.maxTimer = setTimeout(() => { if (R.state === 'recording') stopRec(); }, 15000);
+};
+function stopRec(){ clearTimeout(R.maxTimer); setRecState('processing'); try{ R.mr.stop(); }catch(e){} }
+async function onRecStop(){
+  if (R.discard) return;
+  const blob = new Blob(R.chunks, {type:R.mr.mimeType || MIME || 'audio/mp4'});
+  try{ R.result = await processAudio(await blob.arrayBuffer()); }
+  catch(e){ console.error(e); R.result = {error:'ประมวลผลเสียงไม่สำเร็จ ลองอัดใหม่อีกครั้ง'}; }
+  showQuality(); setRecState('review');
+}
+$('#recCancel').onclick = closeRecorder;
+$('#recPlay').onclick = () => {
+  if (!R.result || R.result.error) return;
+  stopAll(); ac();
+  const b = ctx.createBuffer(1, R.result.samples.length, R.result.sr); b.getChannelData(0).set(R.result.samples);
+  playBuffer(b);
+};
+$('#recSave').onclick = async () => {
+  if (!R.result || R.result.error) return;
+  const p = R.phrase;
+  p.audio = R.result.wav; p.dur = R.result.dur; p.quality = R.result.warnings.length ? 'warn' : 'good'; p.updated = Date.now();
+  try{ await dbPut(p); }catch(e){ toast('บันทึกไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม'); return; }
+  await reload();
+  toast('เก็บเสียง “' + P(p.text) + '” แล้ว 💙');
+  const next = phrases.find(x => !x.audio && catIndex(x.cat) >= catIndex(p.cat) && x.id !== p.id) || phrases.find(x => !x.audio);
+  if (next && R.stream){ openRecorder(next.id); } else closeRecorder();
+};
+function showQuality(){
+  const r = R.result, box = $('#recQuality');
+  if (r.error){ box.innerHTML = `<div class="qbox bad">⚠️ ${r.error}</div>`; return; }
+  const meta = `ยาว ${r.dur.toFixed(1)} วิ · ตัดความเงียบออก ${r.trimmed.toFixed(1)} วิ · ปรับความดัง ${r.gainDb >= 0 ? '+' : ''}${r.gainDb.toFixed(1)} dB · SNR ${Math.round(r.snr)} dB`;
+  box.innerHTML = r.warnings.length
+    ? `<div class="qbox warn">👌 ใช้ได้ แต่มีคำแนะนำ<ul>${r.warnings.map(w => `<li>${w}</li>`).join('')}</ul><div class="mini" style="margin-top:4px">${meta}</div></div>`
+    : `<div class="qbox good">✅ คุณภาพเสียงดีมาก<div class="mini" style="margin-top:2px;color:#2d6b4f">${meta}</div></div>`;
+}
+
+/* ---- signal processing ---- */
+function renderOffline(off){
+  return new Promise((res, rej) => {
+    off.oncomplete = e => res(e.renderedBuffer);
+    const p = off.startRendering(); if (p && p.then) p.then(res, rej);
+  });
+}
+async function processAudio(ab){
+  const buf = await decode(ab);
+  const n = buf.length, chs = buf.numberOfChannels;
+  let x = new Float32Array(n);
+  for (let c = 0; c < chs; c++){ const d = buf.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / chs; }
+  let sr = buf.sampleRate;
+  const TARGET = 24000;
+  if (sr > TARGET){
+    try{
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const off = new OAC(1, Math.ceil(n * TARGET / sr), TARGET);
+      const b = off.createBuffer(1, n, sr); b.getChannelData(0).set(x);
+      const s = off.createBufferSource(); s.buffer = b; s.connect(off.destination); s.start();
+      const out = await renderOffline(off); x = out.getChannelData(0).slice(); sr = TARGET;
+    }catch(e){ /* keep original rate */ }
+  }
+  // frame energy (10 ms)
+  const F = Math.max(1, Math.round(sr * 0.01)), nf = Math.floor(x.length / F);
+  if (nf < 10) return {error:'เสียงสั้นเกินไป ลองกดอัดแล้วพูดอีกครั้ง'};
+  const db = new Float32Array(nf);
+  for (let f = 0; f < nf; f++){ let s = 0; for (let i = f * F; i < (f + 1) * F; i++) s += x[i] * x[i]; db[f] = 10 * Math.log10(s / F + 1e-12); }
+  const sorted = Array.from(db).sort((a, b) => a - b);
+  const floor = sorted[Math.floor(nf * 0.1)];
+  const thr = Math.max(floor + 10, -50);
+  let first = -1, last = -1;
+  for (let f = 0; f < nf; f++) if (db[f] > thr){ if (first < 0) first = f; last = f; }
+  if (first < 0) return {error:'ไม่ได้ยินเสียงพูด ลองพูดให้ดังขึ้นหรือใกล้ไมค์ขึ้น'};
+  const start = Math.max(0, (first - 12) * F), end = Math.min(x.length, (last + 20) * F);
+  const seg = x.slice(start, end);
+  let peak = 0, clip = 0;
+  for (let i = 0; i < seg.length; i++){ const a = Math.abs(seg[i]); if (a > peak) peak = a; if (a > 0.985) clip++; }
+  let sp = 0, spn = 0; for (let f = first; f <= last; f++) if (db[f] > thr){ sp += db[f]; spn++; }
+  const speechDb = sp / Math.max(1, spn), snr = speechDb - floor;
+  const gain = Math.min(0.891 / Math.max(peak, 1e-6), 10);
+  const fade = Math.round(sr * 0.01);
+  for (let i = 0; i < seg.length; i++){
+    let g = gain; if (i < fade) g *= i / fade; else if (i > seg.length - fade) g *= (seg.length - i) / fade;
+    seg[i] *= g;
+  }
+  const dur = seg.length / sr, warnings = [];
+  if ((last - first + 1) * 0.01 < 0.25) warnings.push('เสียงพูดสั้นมาก ตรวจดูว่าพูดครบประโยคหรือยัง');
+  if (clip > 5) warnings.push('เสียงแตก (ดังเกินไป) ลองถอย iPad ออกห่างปากอีกนิด');
+  if (speechDb < -42) warnings.push('เสียงพูดค่อนข้างเบา ลองพูดใกล้ไมค์ขึ้น');
+  if (snr < 15) warnings.push('เสียงรบกวนรอบข้างค่อนข้างดัง ลองอัดในห้องที่เงียบกว่านี้');
+  return {samples:seg, sr, dur, wav:encodeWAV(seg, sr), warnings, snr, trimmed:(x.length - seg.length) / sr, gainDb:20 * Math.log10(gain), raw:{x, start, end}};
+}
+function encodeWAV(s, sr){
+  const b = new ArrayBuffer(44 + s.length * 2), v = new DataView(b);
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + s.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, s.length * 2, true);
+  for (let i = 0, o = 44; i < s.length; i++, o += 2){ const a = Math.max(-1, Math.min(1, s[i])); v.setInt16(o, a < 0 ? a * 0x8000 : a * 0x7fff, true); }
+  return b;
+}
+
+/* ---- recorder canvas ---- */
+const tb = new Float32Array(1024);
+function drawRec(){
+  requestAnimationFrame(drawRec);
+  if (!$('#recModal').classList.contains('show')) return;
+  const W = rc.clientWidth, Hh = rc.clientHeight; if (!W) return;
+  rg.clearRect(0, 0, W, Hh);
+  const mid = Hh / 2;
+  if (R.state === 'review' && R.result && R.result.raw){
+    const {x, start, end} = R.result.raw, step = x.length / W;
+    rg.fillStyle = 'rgba(70,87,196,.08)'; rg.fillRect(start / x.length * W, 0, (end - start) / x.length * W, Hh);
+    for (let px = 0; px < W; px++){
+      let mn = 0, mx = 0; const a = Math.floor(px * step), b = Math.min(x.length, Math.floor((px + 1) * step));
+      for (let i = a; i < b; i++){ if (x[i] < mn) mn = x[i]; if (x[i] > mx) mx = x[i]; }
+      const inside = a >= start && a <= end;
+      rg.fillStyle = inside ? '#4657c4' : '#c9c2b4';
+      rg.fillRect(px, mid + mn * mid * 0.95, 1, Math.max(1, (mx - mn) * mid * 0.95));
+    }
+    rg.fillStyle = '#7b7f99'; rg.font = '11px "IBM Plex Sans Thai",sans-serif';
+    rg.fillText('สีเทา = ช่วงเงียบที่ตัดออก', 8, Hh - 8);
+    return;
+  }
+  if (!R.an) return;
+  R.an.getFloatTimeDomainData(tb);
+  let s = 0; for (let i = 0; i < tb.length; i++) s += tb[i] * tb[i];
+  const lvl = Math.min(1, Math.max(0, (10 * Math.log10(s / tb.length + 1e-12) + 65) / 60));
+  R.levels.push(lvl); const maxBars = Math.floor(W / 5); if (R.levels.length > maxBars) R.levels.shift();
+  const rec = R.state === 'recording';
+  rg.fillStyle = rec ? '#ee6a55' : '#a7adcf';
+  R.levels.forEach((l, i) => { const h = Math.max(2, l * (Hh - 16)); rg.fillRect(W - (R.levels.length - i) * 5, mid - h / 2, 3, h); });
+  if (rec) $('#recTime').textContent = ((performance.now() - R.t0) / 1000).toFixed(1) + ' / 15 วิ';
+}
+
+/* ---------------- backup ---------------- */
+function abToB64(ab){ const u = new Uint8Array(ab); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function b64ToAb(b){ const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+$('#exportBtn').onclick = () => {
+  const data = {app:'VoiceKeeper', version:1, exported:new Date().toISOString(), settings,
+    phrases:phrases.map(p => Object.assign({}, p, {audio:p.audio ? abToB64(p.audio) : null}))};
+  const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  const d = new Date(); a.download = `VoiceKeeper-backup-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('ดาวน์โหลดไฟล์สำรองแล้ว');
+};
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    if (data.app !== 'VoiceKeeper' || !Array.isArray(data.phrases)) throw 0;
+    for (const p of data.phrases) await dbPut(Object.assign({}, p, {audio:p.audio ? b64ToAb(p.audio) : null}));
+    if (data.settings && data.settings.ending){ settings.ending = data.settings.ending; saveJSON('vk_settings', settings); }
+    await reload(); toast(`กู้คืน ${data.phrases.length} ประโยคแล้ว`);
+  }catch(err){ toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ VoiceKeeper'); }
+  e.target.value = '';
+};
+$('#resetBtn').onclick = async () => {
+  if (!confirm('ลบเสียงและประโยคทั้งหมด? (ควรดาวน์โหลดไฟล์สำรองก่อน)')) return;
+  await dbClear(); await seedDefaults(); await reload(); toast('รีเซ็ตแล้ว');
+};
+async function renderStorage(){
+  const bytes = phrases.reduce((a, p) => a + (p.audio ? p.audio.byteLength : 0), 0);
+  $('#storeUse').textContent = (bytes / 1048576).toFixed(2) + ' MB';
+  let info = `เสียง ${phrases.filter(p => p.audio).length} ไฟล์ (WAV 16-bit โมโน)`;
+  try{ if (navigator.storage && navigator.storage.persisted) info += (await navigator.storage.persisted()) ? ' · เบราว์เซอร์ล็อกข้อมูลไว้ไม่ให้ถูกลบอัตโนมัติแล้ว' : ' · แนะนำให้สำรองไฟล์ไว้เสมอ'; }catch(e){}
+  $('#persistInfo').textContent = info;
+}
+
+/* ---------------- tabs & init ---------------- */
+function renderAll(){ renderChips(); renderGrid(); renderStrip(); renderBank(); renderStorage(); }
+function showTab(n){
+  $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === n));
+  $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + n));
+  $('#sosBtn').style.display = n === 'speak' ? '' : 'none';
+  if (n === 'backup') renderStorage();
+}
+$$('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
+window.addEventListener('resize', () => { if ($('#recModal').classList.contains('show')) sizeRec(); });
+
+$$('#endPick button').forEach(b => b.onclick = () => {
+  $$('#endPick button').forEach(x => x.classList.toggle('on', x === b));
+  settings.ending = b.dataset.e; $('#welcomeOk').disabled = false;
+});
+$('#welcomeOk').onclick = () => { saveJSON('vk_settings', settings); $('#welcome').classList.remove('show'); renderAll(); };
+
+(async function init(){
+  try{
+    db = await openDB();
+    const all = await dbAll();
+    if (!all.length) await seedDefaults();
+    await reload();
+  }catch(e){ console.error(e); toast('เปิดฐานข้อมูลในเครื่องไม่ได้ (โหมดส่วนตัว?)', 5000); }
+  if (!settings.ending) $('#welcome').classList.add('show');
+  drawRec();
+})();
+})();
+</script>
+</body>
+</html>
